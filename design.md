@@ -1,6 +1,6 @@
 ---
 created: 2026-09-29
-last_updated: 2026-10-02
+last_updated: 2026-12-27
 ---
 
 # nona — design
@@ -110,7 +110,8 @@ last_updated: 2026-10-02
   `nona-backup-AAAA-MM-DD.json`. Versión más nueva: se rechaza. Versión anterior: se migra
   al importar, con una función por versión
 - Merge: partidas en curso unidas por id, y con el mismo id gana la modificada más
-  recientemente; historial unido por id; ajustes del dispositivo. Replace: ajustes del archivo
+  recientemente; historial unido por id; ajustes del dispositivo. Replace: ajustes del archivo.
+  Importar y borrar el historial son todo o nada: si algo falla, queda lo que había
 
 ## Web
 
@@ -309,7 +310,7 @@ last_updated: 2026-10-02
 - Partidas en curso: botón para descartar cada una, sin confirmación, con aviso "Undo"
 - Sudoku del día resuelto: la tarjeta muestra el tiempo y "a new puzzle tomorrow"; no se
   vuelve a jugar como del día (Play again desde el historial o View en el calendario)
-- Importar: resumen del archivo; Merge (por defecto, conserva todo), Replace (borra antes
+- Importar: resumen del archivo; Merge (por defecto, conserva partidas e historial de los dos), Replace (borra antes
   lo del dispositivo) o Cancel. Archivo no válido: aviso, nada cambia. El diálogo dice qué ajustes
   quedan: Merge, los del dispositivo; Replace, los del archivo
 - Fallos: aviso arriba, en cualquier pantalla, con Dismiss (`role="alert"`). Si no se puede guardar,
@@ -355,7 +356,8 @@ last_updated: 2026-10-02
   pista sobre los candidatos recibidos, sin recalcularlos
 - La app lleva los candidatos del motor: todos menos los eliminados por pistas ya dadas
 - En un Web Worker
-- En la app solo se usa para pistas. El WASM se carga al pedir la primera
+- En la app se usa para las pistas y para comprobar un sudoku propio (`check`). El WASM se carga la
+  primera vez que hace falta
 - Errores, conflictos y autocompletar notas se calculan en JS
 - El puente devuelve con cada pista el nombre legible de la técnica (`Display` de Rust)
 - Papeles de celda y datos de explicación salen de `ProofCertificate`, pública en

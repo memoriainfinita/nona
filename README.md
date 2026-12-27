@@ -54,7 +54,7 @@ Dark and light themes, 7 accents or a color of your own, three number sizes, and
 
 ## Browsers
 
-The tests run in Firefox. Vibration works in Chrome for Android; Firefox and iPhone don't vibrate.
+The tests run in Firefox. The board, the notes and the hints are read by screen readers, checked with NVDA in Firefox. Vibration works in Chrome for Android; Firefox and iPhone don't vibrate.
 
 ## Stack
 

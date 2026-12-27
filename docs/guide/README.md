@@ -38,11 +38,11 @@ Press `H`, or the hint button. A hint comes in three steps, so you can stop when
 
 ![Settings: mistakes, input mode and the switches for notes, hints and pausing](img/settings.png)
 
-![Stats: completed games, XP, the last seven days and the history](img/stats.png)
+![Stats: completed games, XP, games in progress, the last seven days and best times](img/stats.png)
 
 - **Stats** shows your completed games, XP, the last seven days, your best times without hints and the history; open a game there to see the solved board and play it again
-- **Settings** has, under Gameplay, how mistakes show (Off, Conflicts or Solution), the input mode, auto-clean notes, the hint and fill-notes buttons and pausing when you leave; under Display, the theme, the accent and the number size; and the backup: **Export** saves a JSON file and **Import** restores it, merging or replacing
+- **Settings** has, under Gameplay, how mistakes show (Off, Conflicts or Solution), the input mode, auto-clean notes, the hint and fill-notes buttons and pausing when you leave; under Display, the theme, the accent (one of seven, or a color of your own) and the number size; and the backup: **Export** saves a JSON file and **Import** restores it. Merge keeps the games and history of both; Replace deletes what is on the device first
 
 ## Install it
 
-nona can be installed: Chrome and Edge offer it in the address bar or the menu; on Android, Firefox adds it to the home screen, and so does Safari on iPhone.
+nona can be installed: Chrome and Edge offer it in the address bar or the menu; on Android, Firefox adds it to the home screen, and so does Safari on iPhone. After the first visit it works offline.

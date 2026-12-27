@@ -25,7 +25,7 @@ App de sudoku. Punto de partida: "Zen Sudoku Master", generada con Google AI Stu
 - Diseño completo en `design.md`. Maquetas en el lienzo de Claude Design enlazado desde
   `design.md`: 28 pantallas por dispositivo (móvil, tablet, escritorio), tema claro,
   acentos y componentes
-- Plan de implementación en `plan.md`, fases 0–7
+- Plan de implementación en `plan.md`, fases 0–9, todas terminadas
 - Fase 0 terminada: esqueleto Vite 8 + React 19.3 + TS 7, tests en Node y Firefox. Repo público
   https://github.com/memoriainfinita/nona con CI en verde (typecheck, tests, build)
 - Fase 1 terminada: crate `engine/` (puente del fork `f56364e`, `hint` sobre candidatos y `analyze`),
