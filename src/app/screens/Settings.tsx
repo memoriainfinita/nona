@@ -87,6 +87,8 @@ function AccentPreview({ theme, accent, picked }: { theme: 'dark' | 'light'; acc
 function CustomAccentDialog({ initial, sheet, onCancel, onSave }: { initial: string; sheet: boolean; onCancel: () => void; onSave: (hex: string) => void }) {
   const [hex, setHex] = useState(initial.toLowerCase())
   const [typed, setTyped] = useState(initial.toUpperCase())
+  // Half-typed: Save waits, or it would keep the last whole color without saying so.
+  const valid = isHex(typed.startsWith('#') ? typed : `#${typed}`)
   const variants = accentVariants(hex)
   const pick = (value: string) => {
     setHex(value.toLowerCase())
@@ -99,18 +101,20 @@ function CustomAccentDialog({ initial, sheet, onCancel, onSave }: { initial: str
       onCancel={onCancel}
       actions={[
         { label: 'Cancel', kind: 'ghost', onClick: onCancel },
-        { label: 'Save', kind: 'primary', onClick: () => onSave(hex) },
+        { label: 'Save', kind: 'primary', onClick: () => onSave(hex), disabled: !valid },
       ]}
     >
       <div className="accent-pick">
         <label className="accent-well" style={{ background: hex }}>
-          <input type="color" value={hex} aria-label="Pick a colour" onChange={(e) => pick(e.target.value)} />
+          <input type="color" value={hex} aria-label="Pick a color" onChange={(e) => pick(e.target.value)} />
         </label>
         <div className="accent-pick-text">
           <input
             className="accent-hex"
             value={typed}
-            aria-label="Hex colour"
+            aria-label="Hex color"
+            aria-invalid={!valid}
+            aria-describedby="accent-help"
             spellCheck={false}
             maxLength={7}
             onChange={(e) => {
@@ -120,7 +124,9 @@ function CustomAccentDialog({ initial, sheet, onCancel, onSave }: { initial: str
               if (isHex(full)) setHex(full.toLowerCase())
             }}
           />
-          <span className="muted small">Tap the colour to change it</span>
+          <span id="accent-help" className={valid ? 'muted small' : 'enter-message'} role="status">
+            {valid ? 'Tap the color to change it' : 'Six digits, like #4B55C4'}
+          </span>
         </div>
       </div>
       <span className="section-title">PREVIEW</span>
@@ -128,7 +134,7 @@ function CustomAccentDialog({ initial, sheet, onCancel, onSave }: { initial: str
         <AccentPreview theme="dark" accent={variants.dark} picked={hex} />
         <AccentPreview theme="light" accent={variants.light} picked={hex} />
       </div>
-      <p className="small">The colour is made lighter or darker where needed so text stays readable in each theme.</p>
+      <p className="small">The color is made lighter or darker where needed so text stays readable in each theme.</p>
     </Dialog>
   )
 }
@@ -147,6 +153,16 @@ export function Settings({ layout, dark }: { layout: Layout; dark: boolean }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const close = useCallback(() => setPending(null), [])
   const bound: Bound = { settings, update: updateSettings }
+
+  /** Runs a data action; if it fails, closes its dialog and says what could not be done. */
+  const attempt = async (action: () => Promise<void>, failure: string) => {
+    try {
+      await action()
+    } catch {
+      setPending(null)
+      store.notify(failure)
+    }
+  }
 
   const exportData = async () => {
     const { createBackup } = await import('../../storage/backup')
@@ -292,7 +308,7 @@ export function Settings({ layout, dark }: { layout: Layout; dark: boolean }) {
       <section className="stack">
         <h2 className="section-title">DATA</h2>
         <div className="two">
-          <button type="button" className="btn outline" onClick={() => void exportData()}>
+          <button type="button" className="btn outline" onClick={() => void attempt(exportData, 'Couldn’t export your data.')}>
             Export
           </button>
           <button type="button" className="btn outline" onClick={() => fileInput.current?.click()}>
@@ -305,7 +321,8 @@ export function Settings({ layout, dark }: { layout: Layout; dark: boolean }) {
           accept="application/json,.json"
           hidden
           onChange={(e) => {
-            void pickFile(e.target.files?.[0])
+            const file = e.target.files?.[0]
+            void attempt(() => pickFile(file), 'Couldn’t read this file.')
             e.target.value = ''
           }}
         />
@@ -321,8 +338,8 @@ export function Settings({ layout, dark }: { layout: Layout; dark: boolean }) {
           onCancel={close}
           actions={[
             { label: 'Cancel', kind: 'ghost', onClick: close },
-            { label: 'Replace', kind: 'danger', onClick: () => void doImport('replace') },
-            { label: 'Merge', kind: 'primary', onClick: () => void doImport('merge') },
+            { label: 'Replace', kind: 'danger', onClick: () => void attempt(() => doImport('replace'), 'Couldn’t import this file.') },
+            { label: 'Merge', kind: 'primary', onClick: () => void attempt(() => doImport('merge'), 'Couldn’t import this file.') },
           ]}
         >
           <div className="file-card">
@@ -331,7 +348,7 @@ export function Settings({ layout, dark }: { layout: Layout; dark: boolean }) {
               {summary.history} solved · {summary.games} in progress · settings
             </span>
           </div>
-          <p>Merge keeps everything from both. Replace deletes the data on this device first.</p>
+          <p>Merge keeps the games and history of both, and the settings of this device. Replace deletes the data on this device first and uses the settings of the file.</p>
         </Dialog>
       )}
       {pending?.kind === 'accent' && (
@@ -357,7 +374,7 @@ export function Settings({ layout, dark }: { layout: Layout; dark: boolean }) {
           onCancel={close}
           actions={[
             { label: 'Cancel', kind: 'ghost', onClick: close },
-            { label: 'Clear history', kind: 'danger-solid', onClick: () => void doClear() },
+            { label: 'Clear history', kind: 'danger-solid', onClick: () => void attempt(doClear, 'Couldn’t clear the history.') },
           ]}
         >
           <p>

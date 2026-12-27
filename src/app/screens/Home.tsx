@@ -22,7 +22,11 @@ export function Home({ layout, dark }: { layout: Layout; dark: boolean }) {
 
   useEffect(() => {
     let live = true
-    loadDaily().then((list) => live && setDaily(dailyPuzzle(list, today).entry))
+    // Without the list the card only loses its level; Play tells what failed.
+    loadDaily().then(
+      (list) => live && setDaily(dailyPuzzle(list, today).entry),
+      () => {},
+    )
     return () => {
       live = false
     }

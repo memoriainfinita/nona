@@ -4,7 +4,7 @@ import { emptyCells } from '../../game/game'
 import { activity, bestTimes, type HistoryEntry, recent, totals } from '../../game/records'
 import { formatHistoryDate, formatTime, LEVEL_NAMES, playLabel, weekdayLetter } from '../format'
 import type { Layout } from '../layout'
-import { useStore } from '../store'
+import { LOAD_FAILED, useStore } from '../store'
 import { Dialog, PageHeader } from '../ui'
 
 /** Completed games per day for the last 7 days, as SVG bars. */
@@ -55,7 +55,7 @@ function SolvedBoard({ givens, solution }: { givens: number[]; solution: number[
   )
 }
 
-type Viewed = { givens: number[]; solution: number[] } | 'loading' | 'missing'
+type Viewed = { givens: number[]; solution: number[] } | 'loading' | 'missing' | 'failed'
 
 /** A history entry: the solved puzzle as it was played, and Play again. */
 export function HistoryDialog({ entry, sheet, onClose }: { entry: HistoryEntry; sheet: boolean; onClose: () => void }) {
@@ -63,7 +63,10 @@ export function HistoryDialog({ entry, sheet, onClose }: { entry: HistoryEntry; 
   const [viewed, setViewed] = useState<Viewed>('loading')
   useEffect(() => {
     let live = true
-    void store.puzzleOf(entry).then((p) => live && setViewed(p ? { givens: p.givens, solution: p.solution } : 'missing'))
+    store.puzzleOf(entry).then(
+      (p) => live && setViewed(p ? { givens: p.givens, solution: p.solution } : 'missing'),
+      () => live && setViewed('failed'),
+    )
     return () => {
       live = false
     }
@@ -79,7 +82,7 @@ export function HistoryDialog({ entry, sheet, onClose }: { entry: HistoryEntry; 
       onCancel={onClose}
       actions={[
         { label: 'Close', kind: 'ghost', onClick: onClose },
-        ...(viewed === 'missing' ? [] : [{ label: 'Play again', kind: 'primary' as const, onClick: () => void playAgain() }]),
+        ...(viewed === 'missing' || viewed === 'failed' ? [] : [{ label: 'Play again', kind: 'primary' as const, onClick: () => void playAgain() }]),
       ]}
     >
       <p>
@@ -88,12 +91,14 @@ export function HistoryDialog({ entry, sheet, onClose }: { entry: HistoryEntry; 
       </p>
       {viewed === 'missing' ? (
         <p>This puzzle is no longer in the bank.</p>
+      ) : viewed === 'failed' ? (
+        <p role="alert">{LOAD_FAILED}</p>
       ) : viewed === 'loading' ? (
         <div className="board readonly" aria-busy="true" />
       ) : (
         <SolvedBoard givens={viewed.givens} solution={viewed.solution} />
       )}
-      {!entry.transform && viewed !== 'missing' && (
+      {!entry.transform && viewed !== 'missing' && viewed !== 'failed' && (
         <p className="small">Saved before games kept their orientation: this is the same puzzle, maybe rotated or with other digits.</p>
       )}
     </Dialog>

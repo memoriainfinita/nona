@@ -1,17 +1,32 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { GameScreen } from './app/game/GameScreen'
-import { useLayout } from './app/layout'
+import { type Layout, useLayout } from './app/layout'
 import { navigate, useRoute } from './app/router'
 import { Enter } from './app/screens/Enter'
 import { Home } from './app/screens/Home'
 import { Settings } from './app/screens/Settings'
 import { Stats } from './app/screens/Stats'
-import { StoreProvider, useStore } from './app/store'
-import { Sidebar } from './app/ui'
+import { LOAD_FAILED, StoreProvider, useStore } from './app/store'
+import { Notice, PageHeader, Sidebar } from './app/ui'
 import { accentVariants } from './game/accent'
 
 // Loaded when first opened, so it stays out of the initial JS (size-limit).
-const Daily = lazy(() => import('./app/screens/Daily').then((m) => ({ default: m.Daily })))
+const Daily = lazy(() =>
+  import('./app/screens/Daily').then(
+    (m) => ({ default: m.Daily }),
+    () => ({ default: DailyFailed }),
+  ),
+)
+
+/** The calendar's code could not be loaded. */
+function DailyFailed({ layout }: { layout: Layout }) {
+  return (
+    <main className={`page page-${layout.kind}`}>
+      <PageHeader title="Daily puzzles" back />
+      <p role="alert">{LOAD_FAILED}</p>
+    </main>
+  )
+}
 
 function useSystemDark(): boolean {
   const query = '(prefers-color-scheme: dark)'
@@ -47,9 +62,10 @@ function Shell() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
   }, [dark, settings.accent, settings.customAccent, settings.textSize])
 
-  // The game on screen is captured when it is opened: finishing it removes it from the list.
+  // The game on screen is captured when it is opened, and again when coming back to it from
+  // another route. Not on every change of the list: finishing a game removes it from there.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const initial = useMemo(() => store.games.find((g) => g.id === activeId) ?? null, [activeId])
+  const initial = useMemo(() => store.games.find((g) => g.id === activeId) ?? null, [activeId, route])
   const playing = route === '/play' && initial !== null
 
   const screen = playing ? (
@@ -87,6 +103,7 @@ function Shell() {
         />
       )}
       {screen}
+      {store.notice && <Notice text={store.notice} onDismiss={store.dismissNotice} />}
     </div>
   )
 }

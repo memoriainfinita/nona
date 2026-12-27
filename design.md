@@ -114,7 +114,7 @@ last_updated: 2026-10-02
 
 ## Web
 
-- Rutas con `#`: `#/play`, `#/enter`, `#/stats`, `#/settings`. Sin enlaces para compartir puzzles
+- Rutas con `#`: `#/play`, `#/enter`, `#/daily`, `#/stats`, `#/settings`. Sin enlaces para compartir puzzles
 - PWA con `vite-plugin-pwa`: manifiesto "nona", `standalone`, iconos PNG 192 y 512, maskable 512 e
   icono de Apple 180, sacados de `public/icon.svg` con `scripts/icons.mjs`
 - Sin conexión: el service worker guarda todo el build (HTML, JS, CSS, WASM y banco). Tras la primera
@@ -209,7 +209,7 @@ last_updated: 2026-10-02
   - 0: "This puzzle has no solution." y se sigue editando
   - 2 o más: "This puzzle has more than one solution." y no se juega (errores contra la
     solución y pistas necesitan una sola)
-  - 1: partida normal
+  - 1: partida normal. Con las 81 casillas llenas: "This puzzle is already solved." y no se juega
 - Nivel: `analyze`, como en el banco. Beginner cuenta como Easy y Extreme como Master
 - Partida y registro: normales (pistas, notas, deshacer, pausa, historial, XP). "Easy · Custom" en
   cabecera, inicio, estadísticas y victoria. No marca mejor tiempo
@@ -282,7 +282,7 @@ last_updated: 2026-10-02
 - Acento personalizado: octava muestra, "Custom" (con un + hasta guardar uno, luego el color
   con un lápiz). Abre un diálogo con el selector de color del sistema y el hex editable, y una
   vista previa en oscuro y en claro (botón, celda seleccionada, celda de pista) con el hex de
-  cada tema y "adjusted" si cambió. Save lo aplica; Cancel no cambia nada
+  cada tema y "adjusted" si cambió. Con el hex a medio escribir, Save está desactivado. Save lo aplica; Cancel no cambia nada
 - Del color elegido sale una versión por tema: mismo tono y saturación, solo cambia la
   luminosidad, de 1% en 1%, hasta ≥6:1 sobre el fondo oscuro `#121413` y ≥5:1 sobre blanco.
   Se guarda el color elegido (`customAccent`), no las versiones. Nada impide un color parecido
@@ -310,10 +310,18 @@ last_updated: 2026-10-02
 - Sudoku del día resuelto: la tarjeta muestra el tiempo y "a new puzzle tomorrow"; no se
   vuelve a jugar como del día (Play again desde el historial o View en el calendario)
 - Importar: resumen del archivo; Merge (por defecto, conserva todo), Replace (borra antes
-  lo del dispositivo) o Cancel. Archivo no válido: aviso, nada cambia
+  lo del dispositivo) o Cancel. Archivo no válido: aviso, nada cambia. El diálogo dice qué ajustes
+  quedan: Merge, los del dispositivo; Replace, los del archivo
+- Fallos: aviso arriba, en cualquier pantalla, con Dismiss (`role="alert"`). Si no se puede guardar,
+  sale una vez, la partida sigue en la pestaña y el aviso se quita solo cuando se vuelve a guardar. Si
+  no cargan los puzzles, no se abre partida y pide recargar; calendario e historial lo dicen en su sitio
+- Lector de pantalla: la celda vacía dice sus notas ("R1C2, empty, notes 2 5"), o "candidates" en las
+  celdas de una pista que muestran los del motor. Al abrir una partida el foco pasa a un título
+  oculto con su nivel (no a la pantalla entera: NVDA leería las 81 celdas); el paso 2 de la pista dice qué celdas están resaltadas
 - Borrar historial: borra partidas e historial (y con él los mejores tiempos); conserva los ajustes;
   confirmación que recuerda exportar antes
-- Diálogos: hoja inferior en móvil, tarjeta centrada en tablet y escritorio
+- Diálogos: hoja inferior en móvil, tarjeta centrada en tablet y escritorio. Tab no sale del diálogo
+  abierto (tampoco del de victoria) y al cerrarlo el foco vuelve a donde estaba
 
 ## Tema claro
 

@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { App } from '../App'
 import { accentVariants } from '../game/accent'
+import { formatGrid } from '../game/grid'
+import { listGames, openNona } from '../storage/db'
 // Custom properties only, no layout: the theme-color test reads --bg.
 import '../styles/tokens.css'
 
@@ -63,6 +65,19 @@ async function startGame() {
   await mount()
   button(/^Start /).click()
   await waitFor(() => $('.board'))
+}
+
+/** Games in progress as IndexedDB has them. */
+async function storedGames() {
+  const db = await openNona(dbName)
+  const games = await listGames(db)
+  db.close()
+  return games
+}
+
+const goTo = async (hash: string, sel: string) => {
+  window.location.hash = hash
+  await waitFor(() => $(sel))
 }
 
 describe('number first (default)', () => {
@@ -124,6 +139,19 @@ describe('number first (default)', () => {
 })
 
 describe('notes tool', () => {
+  test('the cell name says its notes, for screen readers', async () => {
+    await startGame()
+    const i = emptyIndex()
+    const name = label(i)
+    cells()[i].click()
+    await waitFor(() => cells()[i].classList.contains('selected'))
+    key('n')
+    await waitFor(() => button('Notes').getAttribute('aria-pressed') === 'true')
+    key('2')
+    key('5')
+    await waitFor(() => label(i) === `${name}, notes 2 5`)
+  })
+
   test('Fill notes turns into Clear notes; clearing can be undone', async () => {
     await startGame()
     const notes = () => $$('.cell .notes').length
@@ -190,6 +218,19 @@ describe('settings', () => {
     button('Indigo').click()
     await waitFor(() => html.dataset.accent === 'indigo' && html.style.getPropertyValue('--accent') === '')
   })
+
+  test('custom accent: a half-typed color cannot be saved', async () => {
+    await mount()
+    await goTo('/settings', '.settings')
+    button('Custom').click()
+    await waitFor(() => $('.accent-hex'))
+    const hex = $<HTMLInputElement>('.accent-hex')!
+    expect(button('Save').disabled).toBe(false)
+    await userEvent.fill(hex, '#E8D')
+    await waitFor(() => button('Save').disabled && $('#accent-help')!.textContent!.startsWith('Six digits'))
+    await userEvent.fill(hex, 'E8D44D')
+    await waitFor(() => !button('Save').disabled)
+  })
 })
 
 describe('cell first', () => {
@@ -216,6 +257,24 @@ describe('cell first', () => {
     await waitFor(() => button('Notes').getAttribute('aria-pressed') === 'true')
     await userEvent.click(button(/^6, /), { button: 'right' })
     await waitFor(() => label(j).includes(', 6'))
+  })
+
+  test('Erase turned on with no cell selected can be turned off after erasing one', async () => {
+    await mount()
+    await goTo('/settings', '.settings')
+    button('Cell first').click()
+    await waitFor(() => button('Cell first').getAttribute('aria-pressed') === 'true')
+    await goTo('/play', '.home')
+    button(/^Start /).click()
+    await waitFor(() => $('.board'))
+    const on = () => button('Erase').getAttribute('aria-pressed') === 'true'
+    button('Erase').click()
+    await waitFor(on)
+    const i = emptyIndex()
+    cells()[i].click()
+    await waitFor(() => cells()[i].classList.contains('selected'))
+    button('Erase').click()
+    await waitFor(() => !on())
   })
 })
 
@@ -264,7 +323,7 @@ describe('right-click', () => {
     const i = emptyIndex()
     await userEvent.click(cells()[i], { button: 'right' })
     await waitFor(() => cells()[i].querySelector('.notes')?.textContent === '5')
-    expect(label(i)).toMatch(/empty$/)
+    expect(label(i)).toMatch(/empty, notes 5$/)
     await userEvent.click(cells()[i], { button: 'right' })
     await waitFor(() => !cells()[i].querySelector('.notes'))
     button('Notes').click()
@@ -276,7 +335,48 @@ describe('right-click', () => {
   })
 })
 
+describe('screen readers', () => {
+  test('opening a game moves the focus to it, and only the selected cell says so', async () => {
+    await startGame()
+    // A short title, not the whole screen: NVDA would read every cell.
+    await waitFor(() => document.activeElement === $('main.game > h1'))
+    expect($('main.game > h1')!.textContent).toMatch(/^\w+ game$/)
+    const i = emptyIndex()
+    cells()[i].click()
+    await waitFor(() => cells()[i].getAttribute('aria-selected') === 'true')
+    expect($$('.cell[aria-selected="true"]')).toHaveLength(1)
+  })
+
+  test('the second step of a hint names the highlighted cells', async () => {
+    await startGame()
+    button('Hint').click()
+    await waitFor(() => $('.hint-card') && !$('.hint-card button.primary[disabled]'))
+    $<HTMLButtonElement>('.hint-card button.primary')!.click()
+    await waitFor(() => $('.hint-card .sr-only'))
+    const named = $('.hint-card .sr-only')!.textContent!.split(', ')
+    const shown = cells().filter((c) => c.classList.contains('hint')).map((c) => c.getAttribute('aria-label')!.slice(0, 4))
+    expect(named.sort()).toEqual(shown.sort())
+  })
+})
+
 describe('focus', () => {
+  test('Tab stays inside an open dialog, and closing it returns the focus', async () => {
+    await mount()
+    await goTo('/settings', '.settings')
+    const opener = button('Clear history')
+    opener.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => $('.dialog'))
+    const [cancel, confirm] = $$('.dialog button')
+    await waitFor(() => document.activeElement === confirm)
+    await userEvent.tab()
+    expect(document.activeElement).toBe(cancel)
+    await userEvent.tab({ shift: true })
+    expect(document.activeElement).toBe(confirm)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => !$('.dialog') && document.activeElement === opener)
+  })
+
   // Real clicks and key presses: synthetic events don't press focused buttons.
   test('Enter does not repeat a click; Tab enters and leaves the board in one stop', async () => {
     await startGame()
@@ -368,6 +468,71 @@ describe('readable hints', () => {
 })
 
 describe('games', () => {
+  async function placeFive() {
+    button(/^5, /).click()
+    await waitFor(() => button(/^5, /).getAttribute('aria-pressed') === 'true')
+    const i = emptyIndex()
+    cells()[i].click()
+    await waitFor(() => label(i).includes(', 5'))
+    return i
+  }
+
+  test('going to Stats and back keeps the progress, on screen and stored', async () => {
+    await startGame()
+    const i = await placeFive()
+    await goTo('/stats', '.stats')
+    await goTo('/play', '.board')
+    expect(label(i)).toContain(', 5')
+    // Past the autosave of the reopened game.
+    await new Promise((r) => setTimeout(r, 1000))
+    expect((await storedGames())[0].board.values[i]).toBe(5)
+  })
+
+  test('a move is stored shortly after, with the clock running', async () => {
+    await startGame()
+    const i = await placeFive()
+    // Less than the 5 s of the periodic save.
+    await expect.poll(async () => (await storedGames())[0].board.values[i], { timeout: 2000 }).toBe(5)
+  })
+
+  test('a double click on Start makes one game', async () => {
+    await mount()
+    // Both clicks before the bank answers: with a real double click it depends on the load time.
+    const start = button(/^Start /)
+    start.click()
+    start.click()
+    await waitFor(() => $('.board'))
+    await new Promise((r) => setTimeout(r, 500))
+    expect((await storedGames()).length).toBe(1)
+  })
+
+  test('after removing a mistake, the hint is asked on the board without it', async () => {
+    const asked: string[] = []
+    const post = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      const message = args[0] as { type?: string; puzzle?: string } | undefined
+      if (message?.type === 'hint') asked.push(message.puzzle!)
+      return (post as (...a: unknown[]) => void).apply(this, args)
+    } as typeof post
+    try {
+      await startGame()
+      const [game] = await storedGames()
+      const i = emptyIndex()
+      const wrong = game.solution[i] === 1 ? 2 : 1
+      button(new RegExp(`^${wrong}, `)).click()
+      await waitFor(() => button(new RegExp(`^${wrong}, `)).getAttribute('aria-pressed') === 'true')
+      cells()[i].click()
+      await waitFor(() => label(i).includes(`, ${wrong}`))
+      button('Hint').click()
+      await waitFor(() => $('.hint-card.mistake'))
+      button('Remove it').click()
+      await waitFor(() => asked.length)
+      expect(asked).toEqual([formatGrid(game.givens)])
+    } finally {
+      Worker.prototype.postMessage = post
+    }
+  })
+
   test('solving with hints only reaches the victory screen and the stats', async () => {
     await startGame()
     for (let n = 0; n < 400 && !$('.victory'); n++) {
@@ -494,6 +659,33 @@ describe('enter a puzzle', () => {
     for (const i of givenCells()) expect(label(i)).toContain(`, ${PUZZLE[i]}, given`)
     expect(givenCells().length).toBe([...PUZZLE].filter((c) => c !== '.').length)
   }, 60_000)
+
+  const SOLVED = '123456789456789123789123456214365897365897214897214365531642978642978531978531642'
+
+  test('a complete grid is not played', async () => {
+    await openEnter()
+    await pasteInDialog(SOLVED)
+    await waitFor(() => !$('.dialog') && givenCells().length === 81)
+    button('Play').click()
+    await waitFor(() => $('.enter-message')?.textContent === 'This puzzle is already solved.')
+    expect(await storedGames()).toEqual([])
+  })
+
+  test('a finished game does not come back from Stats', async () => {
+    await openEnter()
+    await pasteInDialog(`.${SOLVED.slice(1)}`)
+    await waitFor(() => !$('.dialog') && givenCells().length === 80)
+    button('Play').click()
+    await waitFor(() => $('.game:not(.enter) .board'))
+    button(/^1, /).click()
+    await waitFor(() => button(/^1, /).getAttribute('aria-pressed') === 'true')
+    cells()[0].click()
+    await waitFor(() => $('.victory'))
+    await goTo('/stats', '.stats')
+    await goTo('/play', '.home')
+    expect($('.ongoing')).toBeNull()
+    expect(await storedGames()).toEqual([])
+  })
 
   test('in StrictMode, as in development, Play still starts the game', async () => {
     await openEnter(true)

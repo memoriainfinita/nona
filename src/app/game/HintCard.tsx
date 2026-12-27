@@ -1,6 +1,7 @@
 import { engineCandidates, type Game } from '../../game/game'
 import { basicCandidates } from '../../game/grid'
 import type { HintSession } from '../../game/hint'
+import { cellName } from '../format'
 import { conclusionLines, explanation, TECHNIQUE_INTRO, type HintContext } from './hintText'
 
 interface Props {
@@ -18,6 +19,8 @@ interface Text {
   /** One line each; several for eliminations of more than one digit. */
   title: string[]
   body?: string[]
+  /** The highlighted cells, for screen readers: the text only points at them. */
+  highlighted?: readonly number[]
   next: string
   step?: number
   mistake?: boolean
@@ -33,6 +36,7 @@ function text(session: HintSession, engineReady: boolean, ctx: HintContext): Tex
         kicker: 'HINT · MISTAKE',
         title: [n === 1 ? 'There is 1 mistake on the board' : `There are ${n} mistakes on the board`],
         body: [n === 1 ? 'The highlighted number is not part of the solution.' : 'The highlighted numbers are not part of the solution.'],
+        highlighted: card.cells,
         next: n === 1 ? 'Remove it' : 'Remove them',
         mistake: true,
       }
@@ -48,7 +52,7 @@ function text(session: HintSession, engineReady: boolean, ctx: HintContext): Tex
       const conclusion = conclusionLines(hint)
       if (hint.backtracking) {
         if (card.stage === 'technique') return { kicker: 'HINT', title: ['No logical step found'], next: 'Show cell', step: 1 }
-        if (card.stage === 'cells') return { kicker: 'HINT · NO LOGICAL STEP', title: ['Look at the highlighted cell.'], next: 'Show value', step: 2 }
+        if (card.stage === 'cells') return { kicker: 'HINT · NO LOGICAL STEP', title: ['Look at the highlighted cell.'], highlighted: hint.pattern, next: 'Show value', step: 2 }
         return { kicker: 'HINT · NO LOGICAL STEP', title: conclusion, next: 'Apply', step: 3 }
       }
       const name = hint.technique.toUpperCase()
@@ -56,7 +60,7 @@ function text(session: HintSession, engineReady: boolean, ctx: HintContext): Tex
         const intro = TECHNIQUE_INTRO[hint.technique]
         return { kicker: 'HINT · LOOK FOR A', title: [hint.technique], body: intro ? [intro] : undefined, next: 'Show cells', step: 1 }
       }
-      if (card.stage === 'cells') return { kicker: `HINT · ${name}`, title: ['Look at the highlighted cells.'], next: 'Show conclusion', step: 2 }
+      if (card.stage === 'cells') return { kicker: `HINT · ${name}`, title: ['Look at the highlighted cells.'], highlighted: hint.pattern, next: 'Show conclusion', step: 2 }
       return { kicker: `HINT · ${name}`, title: conclusion, body: explanation(hint, ctx), next: 'Apply', step: 3 }
     }
   }
@@ -87,8 +91,10 @@ export function HintCard({ session, game, engineReady, onNext, onClose }: Props)
             {line}
           </p>
         ))}
+        {!!t.highlighted?.length && <p className="sr-only">{t.highlighted.map(cellName).join(', ')}</p>}
       </div>
-      <div className="hint-actions">
+      {/* Not announced: the button would be read again on every step. */}
+      <div className="hint-actions" aria-live="off">
         <button type="button" className="btn ghost" onClick={onClose}>
           Close
         </button>

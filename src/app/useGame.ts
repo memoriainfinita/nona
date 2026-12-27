@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EngineError, EngineLoadError } from '../engine/client'
 import {
   addTime,
@@ -130,12 +130,13 @@ export function useGame(initial: Game): [GameView, GameActions] {
   const saveRef = useRef(store.save)
   saveRef.current = store.save
 
-  // Autosave shortly after each change, and when leaving the screen.
+  // Autosave shortly after each change or pause, and when leaving the screen. It depends on the
+  // board and not on the game: the clock changes the game on every tick and would restart the wait.
   useEffect(() => {
     if (victory) return
-    const t = window.setTimeout(() => void saveRef.current(game), 400)
+    const t = window.setTimeout(() => void saveRef.current(gameRef.current), 400)
     return () => window.clearTimeout(t)
-  }, [game, victory])
+  }, [game.board, game.hintsUsed, paused, victory])
   useEffect(() => {
     const flush = () => !isSolved(gameRef.current) && void saveRef.current(gameRef.current)
     window.addEventListener('pagehide', flush)
@@ -220,6 +221,8 @@ export function useGame(initial: Game): [GameView, GameActions] {
       if (move.length === 0 || victory) return
       const next = commit(gameRef.current, move)
       if (!keepHint) closeHint()
+      // Before the next render too: the hint asks the engine right after removing the mistakes.
+      gameRef.current = next
       setGame(next)
       if (settings.vibration && cell !== undefined && move.some((c) => c.field === 'values' && c.to)) {
         vibrate(errorCells(next, settings.errors).has(cell) ? [40, 60, 40] : 10)
@@ -289,7 +292,7 @@ export function useGame(initial: Game): [GameView, GameActions] {
     },
     toggleErase: () => {
       const cell = selectedRef.current
-      if (!inputFirst && cell !== null) return play(eraseMove(gameRef.current, cell), cell)
+      if (!inputFirst && !eraseMode && cell !== null) return play(eraseMove(gameRef.current, cell), cell)
       setEraseMode((m) => !m)
       setPinned(null)
     },
@@ -397,7 +400,8 @@ export function useGame(initial: Game): [GameView, GameActions] {
     if (k === 'c') return actions.toggleColor()
     if (k === 'h' && settings.hintButton) return actions.openHint()
   }
-  useEffect(() => {
+  // Layout effect: a key pressed as soon as the board shows must not be lost.
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => keyRef.current(e)
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

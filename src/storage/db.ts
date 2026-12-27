@@ -1,4 +1,4 @@
-import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
+import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from 'idb'
 import type { Level } from '../bank/bank'
 import type { Game } from '../game/game'
 import type { HistoryEntry } from '../game/records'
@@ -18,6 +18,30 @@ export type Db = IDBPDatabase<NonaDB>
 export const DB_NAME = 'nona'
 const SETTINGS_KEY = 'settings'
 
+type Store = 'games' | 'history' | 'settings'
+type WriteTx = IDBPTransaction<NonaDB, Store[], 'readwrite'>
+
+/**
+ * Writes to several stores, all or nothing. A write that throws does not abort its transaction by
+ * itself: without this, a failed Replace would keep the clear that came before it. Writes go one
+ * after another: in parallel, the ones cancelled by the abort would reject with nobody listening.
+ */
+export async function atomic(db: Db, stores: Store[], write: (tx: WriteTx) => Promise<unknown>): Promise<void> {
+  const tx = db.transaction(stores, 'readwrite')
+  try {
+    await write(tx)
+  } catch (error) {
+    try {
+      tx.abort()
+    } catch {
+      // Already aborted by the failed request.
+    }
+    await tx.done.catch(() => {})
+    throw error
+  }
+  await tx.done
+}
+
 export function openNona(name = DB_NAME): Promise<Db> {
   return openDB<NonaDB>(name, 1, {
     upgrade(db) {
@@ -34,10 +58,6 @@ export async function saveGame(db: Db, game: Game, now = Date.now()): Promise<Ga
   return saved
 }
 
-export function getGame(db: Db, id: string): Promise<Game | undefined> {
-  return db.get('games', id)
-}
-
 /** Games in progress, most recently played first. */
 export async function listGames(db: Db): Promise<Game[]> {
   return (await db.getAll('games')).sort((a, b) => b.updatedAt - a.updatedAt)
@@ -49,8 +69,10 @@ export function deleteGame(db: Db, id: string): Promise<void> {
 
 /** Moves a solved game to the history in one transaction. */
 export async function finishGame(db: Db, gameId: string, entry: HistoryEntry): Promise<void> {
-  const tx = db.transaction(['games', 'history'], 'readwrite')
-  await Promise.all([tx.objectStore('games').delete(gameId), tx.objectStore('history').put(entry), tx.done])
+  await atomic(db, ['games', 'history'], async (tx) => {
+    await tx.objectStore('games').delete(gameId)
+    await tx.objectStore('history').put(entry)
+  })
 }
 
 export function listHistory(db: Db): Promise<HistoryEntry[]> {
@@ -74,6 +96,8 @@ export async function saveSettings(db: Db, settings: Settings): Promise<void> {
 
 /** Clear history: removes games in progress and the history (best times with it); keeps settings. */
 export async function clearHistory(db: Db): Promise<void> {
-  const tx = db.transaction(['games', 'history'], 'readwrite')
-  await Promise.all([tx.objectStore('games').clear(), tx.objectStore('history').clear(), tx.done])
+  await atomic(db, ['games', 'history'], async (tx) => {
+    await tx.objectStore('games').clear()
+    await tx.objectStore('history').clear()
+  })
 }

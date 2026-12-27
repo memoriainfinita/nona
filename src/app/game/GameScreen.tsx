@@ -5,6 +5,7 @@ import { remainingDigits } from '../../game/grid'
 import { formatClock, formatTime, LEVEL_NAMES, playLabel } from '../format'
 import type { Layout } from '../layout'
 import { useStore } from '../store'
+import { useDialogFocus } from '../ui'
 import { useGame } from '../useGame'
 import { Board } from './Board'
 import { HintCard } from './HintCard'
@@ -29,6 +30,13 @@ export function GameScreen({ initial, layout, onMenu, onPlayAnother }: Props) {
   const { settings } = store
   const [view, act] = useGame(initial)
   const { game, hint, paused, victory, colorMode } = view
+  // The button that opened the game is gone and the focus with it: a screen reader would say
+  // nothing. Only then, so that links in the side bar keep theirs. To a title and not to the whole
+  // screen: NVDA would read the 81 cells in one go.
+  const title = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (document.activeElement === document.body) title.current?.focus({ preventScroll: true })
+  }, [])
   const level = LEVEL_NAMES[game.level]
   // Header and victory: "Hard · Custom" for a puzzle entered by the player.
   const label = game.daily ? level : playLabel(game)
@@ -145,6 +153,9 @@ export function GameScreen({ initial, layout, onMenu, onPlayAnother }: Props) {
     // A clicked button keeps no focus, so Enter and Space don't repeat the last click.
     // Buttons reached with Tab still work from the keyboard.
     <main className={`game game-${layout.kind}`} onMouseDown={(e) => (e.target as Element).closest('button') && e.preventDefault()}>
+      <h1 ref={title} tabIndex={-1} className="sr-only">
+        {label} game
+      </h1>
       {!wide && !landscape && (
         <div className="game-header">
           <button type="button" className="icon-btn" aria-label="Back to menu" onClick={onMenu}>
@@ -173,7 +184,10 @@ export function GameScreen({ initial, layout, onMenu, onPlayAnother }: Props) {
           best={victory.best}
           withHints={victory.entry.hintsUsed > 0}
           daily={game.daily !== null}
-          onAnother={async () => onPlayAnother(await store.startGame(game.level))}
+          onAnother={async () => {
+            const next = await store.startGame(game.level)
+            if (next) onPlayAnother(next)
+          }}
           onMenu={onMenu}
         />
       )}
@@ -214,11 +228,11 @@ interface VictoryProps {
 }
 
 function VictoryDialog({ level, label, time, best, withHints, daily, onAnother, onMenu }: VictoryProps) {
-  const first = useRef<HTMLButtonElement>(null)
-  useEffect(() => first.current?.focus(), [])
+  const ref = useRef<HTMLDivElement>(null)
+  useDialogFocus(ref, 'button')
   return (
     <div className="scrim strong">
-      <div className="victory" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div ref={ref} className="victory" role="dialog" aria-modal="true" aria-labelledby="victory-title">
         <Check size={44} strokeWidth={1.75} className="accent-text" />
         <h2 id="victory-title">Solved</h2>
         <span className="muted">{daily ? `Daily · ${level}` : label}</span>
@@ -226,7 +240,7 @@ function VictoryDialog({ level, label, time, best, withHints, daily, onAnother, 
         {best && <span className="pill accent">New best for {level}</span>}
         {withHints && <span className="pill">Solved with hints</span>}
         <div className="victory-actions">
-          <button ref={first} type="button" className="btn primary big" onClick={onAnother}>
+          <button type="button" className="btn primary big" onClick={onAnother}>
             Play another {level}
           </button>
           <button type="button" className="btn ghost" onClick={onMenu}>

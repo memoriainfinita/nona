@@ -105,6 +105,7 @@ export function Enter({ layout }: { layout: Layout }) {
       if (!live.current) return
       if (result.solutions === 0) return setStatus({ kind: 'error', text: 'This puzzle has no solution.' })
       if (result.solutions === 2) return setStatus({ kind: 'error', text: 'This puzzle has more than one solution.' })
+      if (values.every((v) => v)) return setStatus({ kind: 'error', text: 'This puzzle is already solved.' })
       await store.startCustom([...values], parseGrid(result.solution!), customLevel(result.level!))
       navigate('/play')
     } catch (e) {

@@ -1,5 +1,5 @@
 import { ChartNoAxesColumn, ChevronLeft, Grid3x3, SlidersHorizontal } from 'lucide-react'
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
 import { navigate, type Route } from './router'
 
 /** App icon: "the ninth filled with a 9" (design.md, Web). Always indigo, the brand colour. */
@@ -68,6 +68,32 @@ export interface DialogAction {
   label: string
   kind: 'primary' | 'ghost' | 'danger' | 'danger-solid'
   onClick: () => void
+  disabled?: boolean
+}
+
+/** Keeps Tab inside an open dialog and gives the focus back to where it was when it closes. */
+export function useDialogFocus(ref: RefObject<HTMLElement | null>, initial: string) {
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null
+    ref.current?.querySelector<HTMLElement>(initial)?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !ref.current) return
+      const items = [...ref.current.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled)')]
+      if (!items.length) return
+      const [first, last] = [items[0], items[items.length - 1]]
+      const active = document.activeElement
+      const outside = !ref.current.contains(active)
+      if (e.shiftKey ? outside || active === first : outside || active === last) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      if (before?.isConnected) before.focus()
+    }
+  }, [ref, initial])
 }
 
 /** Bottom sheet on the phone, centred card on tablet and desktop. Esc and the scrim cancel. */
@@ -85,8 +111,8 @@ export function Dialog({
   onCancel: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  useDialogFocus(ref, '.dialog-actions button:last-child')
   useEffect(() => {
-    ref.current?.querySelector<HTMLButtonElement>('.dialog-actions button:last-child')?.focus()
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -98,12 +124,24 @@ export function Dialog({
         {children}
         <div className="dialog-actions">
           {actions.map((a) => (
-            <button key={a.label} type="button" className={`btn ${a.kind}`} onClick={a.onClick}>
+            <button key={a.label} type="button" className={`btn ${a.kind}`} disabled={a.disabled} onClick={a.onClick}>
               {a.label}
             </button>
           ))}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** A failure the player should know about, on top of any screen until dismissed. */
+export function Notice({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  return (
+    <div className="toast notice" role="alert">
+      <span>{text}</span>
+      <button type="button" onClick={onDismiss}>
+        Dismiss
+      </button>
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { LEVELS } from '../bank/bank'
 import type { Game } from '../game/game'
 import { type HistoryEntry, localDate } from '../game/records'
 import { DEFAULT_SETTINGS, type Settings } from '../game/settings'
-import { type Db, listGames, listHistory, loadSettings } from './db'
+import { atomic, type Db, listGames, listHistory, loadSettings } from './db'
 
 /** Current backup format version. Bump it with a migration from the previous one. */
 export const BACKUP_VERSION = 1
@@ -136,35 +136,29 @@ export async function createBackup(db: Db, now = Date.now()): Promise<{ filename
   return { filename: `nona-backup-${localDate(now)}.json`, json: JSON.stringify(backup) }
 }
 
-/** What the import screen shows before Merge, Replace or Cancel. */
-export function summarize(backup: Backup): { games: number; history: number; exportedAt: number } {
-  return { games: backup.games.length, history: backup.history.length, exportedAt: backup.exportedAt }
-}
-
 /**
  * Merge: games joined by id (with the same id, the most recently modified wins), history joined
  * by id, the device keeps its settings. Replace: the device's data is removed first and the
  * file's settings are used. Each runs in one transaction.
  */
 export async function importBackup(db: Db, backup: Backup, mode: 'merge' | 'replace'): Promise<void> {
-  const tx = db.transaction(['games', 'history', 'settings'], 'readwrite')
-  const games = tx.objectStore('games')
-  const history = tx.objectStore('history')
-  if (mode === 'replace') {
-    await Promise.all([games.clear(), history.clear(), tx.objectStore('settings').clear()])
-    await Promise.all([
-      ...backup.games.map((g) => games.put(g)),
-      ...backup.history.map((h) => history.put(h)),
-      tx.objectStore('settings').put(backup.settings, 'settings'),
-    ])
-  } else {
-    for (const g of backup.games) {
-      const existing = await games.get(g.id)
-      if (!existing || g.updatedAt > existing.updatedAt) await games.put(g)
+  await atomic(db, ['games', 'history', 'settings'], async (tx) => {
+    const games = tx.objectStore('games')
+    const history = tx.objectStore('history')
+    if (mode === 'replace') {
+      await games.clear()
+      await history.clear()
+      for (const g of backup.games) await games.put(g)
+      for (const h of backup.history) await history.put(h)
+      await tx.objectStore('settings').put(backup.settings, 'settings')
+    } else {
+      for (const g of backup.games) {
+        const existing = await games.get(g.id)
+        if (!existing || g.updatedAt > existing.updatedAt) await games.put(g)
+      }
+      for (const h of backup.history) {
+        if (!(await history.get(h.id))) await history.put(h)
+      }
     }
-    for (const h of backup.history) {
-      if (!(await history.get(h.id))) await history.put(h)
-    }
-  }
-  await tx.done
+  })
 }

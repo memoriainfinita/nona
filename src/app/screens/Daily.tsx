@@ -8,7 +8,7 @@ import { type HistoryEntry, utcDate } from '../../game/records'
 import { formatDailyDate, formatMonth, formatTime, LEVEL_NAMES } from '../format'
 import type { Layout } from '../layout'
 import { navigate } from '../router'
-import { useStore } from '../store'
+import { LOAD_FAILED, useStore } from '../store'
 import { PageHeader } from '../ui'
 import { HistoryDialog } from './Stats'
 
@@ -33,6 +33,7 @@ export function Daily({ layout }: { layout: Layout }) {
   const store = useStore()
   const today = utcDate(Date.now())
   const [list, setList] = useState<DailyPuzzle[] | null>(null)
+  const [failed, setFailed] = useState(false)
   const [view, setView] = useState<Month>(() => monthOf(today))
   const [selected, setSelected] = useState(today)
   const [open, setOpen] = useState<HistoryEntry | null>(null)
@@ -41,7 +42,10 @@ export function Daily({ layout }: { layout: Layout }) {
 
   useEffect(() => {
     let live = true
-    void loadDaily().then((l) => live && setList(l))
+    loadDaily().then(
+      (l) => live && setList(l),
+      () => live && setFailed(true),
+    )
     return () => {
       live = false
     }
@@ -54,8 +58,7 @@ export function Daily({ layout }: { layout: Layout }) {
   const day = info(selected)
 
   const play = async () => {
-    await store.startDaily(selected)
-    navigate('/play')
+    if (await store.startDaily(selected)) navigate('/play')
   }
   const resume = () => {
     if (!day.game) return
@@ -161,6 +164,7 @@ export function Daily({ layout }: { layout: Layout }) {
   return (
     <main className={`page daily-page page-${layout.kind}`}>
       <PageHeader title="Daily puzzles" back />
+      {failed && <p role="alert">{LOAD_FAILED}</p>}
       {wide ? (
         <div className="daily-columns">
           {calendar}

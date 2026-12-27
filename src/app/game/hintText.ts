@@ -147,8 +147,8 @@ export function explanation(hint: Hint, ctx: HintContext): string[] {
       return chainText(d.nodes)
     case 'coloring':
       return [
-        `3D Medusa: ${d.nodes.length} candidates coloured in two sets along strong links. One colour is entirely true.`,
-        'The conclusion holds whichever colour it is.',
+        `3D Medusa: ${d.nodes.length} candidates colored in two sets along strong links. One color is entirely true.`,
+        'The conclusion holds whichever color it is.',
       ]
     case 'rectangle':
       return [
@@ -232,7 +232,7 @@ export const TECHNIQUE_INTRO: Record<string, string> = {
   'W-Wing': 'Two cells with the same two candidates, joined by a strong link on one of the digits.',
   'X-Chain': 'A chain on a single digit that alternates between "isn\'t" and "is".',
   AIC: 'A chain that alternates between "isn\'t" and "is", across different cells and digits.',
-  '3D Medusa': 'Candidates coloured in two sets along strong links. One colour is entirely true.',
+  '3D Medusa': 'Candidates colored in two sets along strong links. One color is entirely true.',
   'Sue de Coq': 'Cells where a box meets a row or column, whose candidates split between the two units.',
   'ALS-XZ': 'Two almost locked sets, groups with one more digit than cells, linked by a shared digit.',
   'ALS-XY-Wing': 'Three almost locked sets joined by two shared digits.',

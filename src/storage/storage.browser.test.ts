@@ -5,13 +5,12 @@ import type { HistoryEntry } from '../game/records'
 import { DEFAULT_SETTINGS } from '../game/settings'
 import { randomTransform } from '../game/transform'
 import { seededRng } from '../game/rng'
-import { BACKUP_VERSION, createBackup, importBackup, parseBackup, summarize } from './backup'
+import { BACKUP_VERSION, createBackup, importBackup, parseBackup } from './backup'
 import {
   clearHistory,
   type Db,
   deleteGame,
   finishGame,
-  getGame,
   listGames,
   listHistory,
   loadSettings,
@@ -61,7 +60,7 @@ describe('IndexedDB', () => {
     await saveGame(db, game('a'), 100)
     await saveGame(db, game('b'), 200)
     expect((await listGames(db)).map((g) => g.id)).toEqual(['b', 'a'])
-    expect(await getGame(db, 'a')).toEqual({ ...game('a'), updatedAt: 100 })
+    expect((await listGames(db)).find((g) => g.id === 'a')).toEqual({ ...game('a'), updatedAt: 100 })
     await deleteGame(db, 'a')
     expect((await listGames(db)).map((g) => g.id)).toEqual(['b'])
   })
@@ -120,7 +119,7 @@ describe('export and import', () => {
     await saveSettings(db, DEFAULT_SETTINGS)
     const parsed = parseBackup(json)
     if (!parsed.ok) throw new Error(parsed.error)
-    expect(summarize(parsed.backup)).toMatchObject({ games: 1, history: 1 })
+    expect([parsed.backup.games.length, parsed.backup.history.length]).toEqual([1, 1])
     await importBackup(db, parsed.backup, 'replace')
     expect({ games: await listGames(db), history: await listHistory(db), settings: await loadSettings(db) }).toEqual(before)
   })

@@ -24,6 +24,12 @@ interface Props {
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
+/** What the small digits of an empty cell say to a screen reader: "notes 2 5". */
+function spokenNotes(mask: number, engine: boolean): string {
+  const digits = DIGITS.filter((d) => mask & (1 << d))
+  return digits.length ? `, ${engine ? 'candidates' : 'notes'} ${digits.join(' ')}` : ''
+}
+
 function sameZone(a: number, b: number): boolean {
   const ra = Math.floor(a / 9), ca = a % 9, rb = Math.floor(b / 9), cb = b % 9
   return ra === rb || ca === cb || (Math.floor(ra / 3) === Math.floor(rb / 3) && Math.floor(ca / 3) === Math.floor(cb / 3))
@@ -87,10 +93,11 @@ export function Board({ game, selected, highlight, errors, hint, settings, onCel
         if (colors[i]) classes.push('painted')
         if ((showSelection && i === selected) || pattern.has(i) || targets.has(i) || mistakes.has(i)) classes.push('ring')
         if (mistakes.has(i)) classes.push('ring-error')
-        const candidates = shown && (pattern.has(i) || targets.has(i)) ? shown[i] : notes[i]
+        const engine = shown !== null && (pattern.has(i) || targets.has(i))
+        const candidates = engine ? shown![i] : notes[i]
         const strikes = struck.get(i) ?? 0
         const marked = marks.get(i) ?? 0
-        const label = `${cellName(i)}, ${v ? `${v}${given ? ', given' : ''}${isError ? ', mistake' : ''}` : 'empty'}`
+        const label = `${cellName(i)}, ${v ? `${v}${given ? ', given' : ''}${isError ? ', mistake' : ''}` : `empty${spokenNotes(candidates, engine)}`}`
         return (
           <button
             key={i}
@@ -98,6 +105,7 @@ export function Board({ game, selected, highlight, errors, hint, settings, onCel
             role="gridcell"
             className={classes.join(' ')}
             aria-label={label}
+            aria-selected={i === selected}
             data-color={colors[i] || undefined}
             tabIndex={i === (selected ?? 0) ? 0 : -1}
             onFocus={() => i !== selected && onFocusCell(i)}
