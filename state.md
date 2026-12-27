@@ -224,6 +224,10 @@ Mediciones del 2026-09-29 y 30 en `state-history.md` (entrada del 2026-10-01).
 - [test] Tests de interfaz: `StoreProvider` cierra su conexión al desmontar (si no, `deleteDB` se
   bloquea); `optimizeDeps.include` evita que Vite recargue a mitad de test. Confirmed 2026-09.
 
+- [size] JS inicial casi en el tope de size-limit (96,66 de 97 kB) y la CI no publica si se pasa.
+  Pantallas nuevas, cargadas aparte con `lazyPage` (`src/App.tsx`); si aun así no cabe, recortar o
+  decidir con el usuario si se sube el tope. Confirmed 2026-12.
+
 ## Preferences
 
 - pnpm, no npm
