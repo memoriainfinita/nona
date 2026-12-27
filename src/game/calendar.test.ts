@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { DailyPuzzle } from '../bank/bank'
-import { addMonths, dailySeed, dayInfo, daysBetween, monthDays, monthOf } from './calendar'
+import { addMonths, dailySeed, dayInfo, monthDays, monthOf } from './calendar'
 import { createGame, type Game } from './game'
 import type { HistoryEntry } from './records'
 import { IDENTITY } from './transform'
@@ -32,7 +32,6 @@ test('months', () => {
   expect(monthOf('2026-10-16')).toEqual({ year: 2026, month: 9 })
   expect(addMonths({ year: 2026, month: 11 }, 1)).toEqual({ year: 2027, month: 0 })
   expect(addMonths({ year: 2027, month: 0 }, -1)).toEqual({ year: 2026, month: 11 })
-  expect(daysBetween(EPOCH, TODAY)).toBe(16)
 })
 
 test('days before the first daily and after today are off', () => {

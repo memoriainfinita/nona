@@ -25,7 +25,6 @@ export interface Month {
   month: number
 }
 
-const DAY_MS = 86_400_000
 const utcStart = (date: string) => Date.parse(`${date}T00:00:00Z`)
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -83,9 +82,4 @@ export function dayInfo(
   const game = games.find((g) => g.daily === date)
   if (game) return { date, state: 'progress', game }
   return { date, state: date === today ? 'today' : 'open' }
-}
-
-/** Dates are YYYY-MM-DD; whole days apart. */
-export function daysBetween(a: string, b: string): number {
-  return Math.round((utcStart(b) - utcStart(a)) / DAY_MS)
 }
