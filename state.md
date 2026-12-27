@@ -214,7 +214,7 @@ Mediciones del 2026-09-29 y 30 en `state-history.md` (entrada del 2026-10-01).
   build, `pnpm size`). Pages con `build_type=workflow`. Confirmed 2026-09.
 - [daily] `DAILY_EPOCH` (`2026-09-30`) no se cambia nunca: de él sale el sudoku del día de todos.
   Confirmed 2026-09.
-- [size] Topes de size-limit en gzip (`"gzip": true`; sin él mide brotli), un 10% sobre lo medido.
+- [size] Topes de size-limit en gzip (`"gzip": true`; sin él mide brotli). El del WASM, un 10% sobre lo medido.
   Confirmed 2026-09.
 - [hints] Regenerar `src/app/hint-samples.json` (una pista real por técnica para los tests de textos)
   tras cambiar el puente: desde `engine/`, `cargo run --release --example survey -- 60 --dump
@@ -223,10 +223,8 @@ Mediciones del 2026-09-29 y 30 en `state-history.md` (entrada del 2026-10-01).
   (Playwright Firefox, dibujados en canvas: sus capturas no guardan la transparencia). Confirmed 2026-10.
 - [test] Tests de interfaz: `StoreProvider` cierra su conexión al desmontar (si no, `deleteDB` se
   bloquea); `optimizeDeps.include` evita que Vite recargue a mitad de test. Confirmed 2026-09.
-
-- [size] JS inicial casi en el tope de size-limit (96,66 de 97 kB) y la CI no publica si se pasa.
-  Pantallas nuevas, cargadas aparte con `lazyPage` (`src/App.tsx`); si aun así no cabe, recortar o
-  decidir con el usuario si se sube el tope. Confirmed 2026-12.
+- [size] Tope del JS inicial: 120 kB, amplio a propósito (decisión del usuario, 2026-12-27; antes 97). Es una
+  alarma contra saltos grandes, no un límite que ajustar: no avisar por unos kB. Confirmed 2026-12.
 
 ## Preferences
 

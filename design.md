@@ -348,8 +348,8 @@ last_updated: 2026-12-27
 - Zod para validar los datos importados
 - Tests: Vitest, fast-check (propiedades), modo navegador de Vitest sobre Firefox
   (`@vitest/browser-playwright`)
-- size-limit: dos topes, JS inicial y WASM, en gzip. Se fijan en la primera compilación
-  completa (con `wasm-opt`) con un 10% de margen sobre lo medido
+- size-limit: dos topes, en gzip. JS inicial, 120 kB, holgado: solo avisa de saltos grandes. WASM, un
+  10% sobre lo medido en la primera compilación completa (con `wasm-opt`)
 - Repo `memoriainfinita/nona`, público, GPL-3.0
 - GitHub Pages por GitHub Actions: compila el WASM (Rust, wasm-bindgen-cli, wasm-opt),
   pasa todos los tests y size-limit, construye y publica. Si algo falla, no publica
