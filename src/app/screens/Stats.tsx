@@ -4,6 +4,7 @@ import { emptyCells } from '../../game/game'
 import { activity, bestTimes, type HistoryEntry, recent, totals } from '../../game/records'
 import { formatHistoryDate, formatTime, LEVEL_NAMES, playLabel, weekdayLetter } from '../format'
 import type { Layout } from '../layout'
+import { navigate } from '../router'
 import { LOAD_FAILED, useStore } from '../store'
 import { Dialog, PageHeader } from '../ui'
 
@@ -105,6 +106,20 @@ export function HistoryDialog({ entry, sheet, onClose }: { entry: HistoryEntry; 
   )
 }
 
+/** A solved puzzle in a list; opens its board. */
+export function HistoryRow({ entry, onOpen }: { entry: HistoryEntry; onOpen: (entry: HistoryEntry) => void }) {
+  return (
+    <button type="button" className="list-row history-row" onClick={() => onOpen(entry)}>
+      <span className="grow">
+        {playLabel(entry)}
+        {entry.hintsUsed > 0 && <span className="muted small"> · hints</span>}
+      </span>
+      <span className="muted small">{formatHistoryDate(entry.completedAt)}</span>
+      <span className="num time">{formatTime(entry.timeMs)}</span>
+    </button>
+  )
+}
+
 export function Stats({ layout }: { layout: Layout }) {
   const store = useStore()
   const [open, setOpen] = useState<HistoryEntry | null>(null)
@@ -160,16 +175,14 @@ export function Stats({ layout }: { layout: Layout }) {
       <section className="list">
         <h2 className="section-title">HISTORY</h2>
         {last.map((h) => (
-          <button key={h.id} type="button" className="list-row history-row" onClick={() => setOpen(h)}>
-            <span className="grow">
-              {playLabel(h)}
-              {h.hintsUsed > 0 && <span className="muted small"> · hints</span>}
-            </span>
-            <span className="muted small">{formatHistoryDate(h.completedAt, now)}</span>
-            <span className="num time">{formatTime(h.timeMs)}</span>
-          </button>
+          <HistoryRow key={h.id} entry={h} onOpen={setOpen} />
         ))}
         {last.length === 0 && <p className="muted">Solved puzzles will show up here.</p>}
+        {completed > last.length && (
+          <button type="button" className="btn outline see-all" onClick={() => navigate('/history')}>
+            See all ({completed.toLocaleString('en-GB')})
+          </button>
+        )}
       </section>
       {open && <HistoryDialog entry={open} sheet={layout.sheet} onClose={close} />}
     </main>

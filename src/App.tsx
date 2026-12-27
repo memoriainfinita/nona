@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { type ComponentType, lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { GameScreen } from './app/game/GameScreen'
 import { type Layout, useLayout } from './app/layout'
 import { navigate, useRoute } from './app/router'
@@ -10,23 +10,21 @@ import { LOAD_FAILED, StoreProvider, useStore } from './app/store'
 import { Notice, PageHeader, Sidebar } from './app/ui'
 import { accentVariants } from './game/accent'
 
-// Loaded when first opened, so it stays out of the initial JS (size-limit).
-const Daily = lazy(() =>
-  import('./app/screens/Daily').then(
-    (m) => ({ default: m.Daily }),
-    () => ({ default: DailyFailed }),
-  ),
-)
+type Page = ComponentType<{ layout: Layout }>
 
-/** The calendar's code could not be loaded. */
-function DailyFailed({ layout }: { layout: Layout }) {
-  return (
+/** A screen loaded when first opened, so it stays out of the initial JS (size-limit). */
+function lazyPage(title: string, load: () => Promise<Page>) {
+  const Failed: Page = ({ layout }) => (
     <main className={`page page-${layout.kind}`}>
-      <PageHeader title="Daily puzzles" back />
+      <PageHeader title={title} back />
       <p role="alert">{LOAD_FAILED}</p>
     </main>
   )
+  return lazy(() => load().catch(() => Failed).then((page) => ({ default: page })))
 }
+
+const Daily = lazyPage('Daily puzzles', () => import('./app/screens/Daily').then((m) => m.Daily))
+const History = lazyPage('History', () => import('./app/screens/History').then((m) => m.History))
 
 function useSystemDark(): boolean {
   const query = '(prefers-color-scheme: dark)'
@@ -84,6 +82,10 @@ function Shell() {
     </Suspense>
   ) : route === '/stats' ? (
     <Stats layout={layout} />
+  ) : route === '/history' ? (
+    <Suspense fallback={null}>
+      <History layout={layout} />
+    </Suspense>
   ) : route === '/settings' ? (
     <Settings layout={layout} dark={dark} />
   ) : (

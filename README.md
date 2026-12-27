@@ -36,7 +36,7 @@ Arrows move, 1–9 place, N notes, E erase, C color, H hint, Space pause, Ctrl+Z
 
 ## Stats
 
-Completed games, XP, the last 7 days, best times without hints, and the history. Open a game in the history to see the solved board and play it again.
+Completed games, XP, the last 7 days, best times without hints, and the history: every puzzle you have solved, by month, filtered by level. Open a game in the history to see the solved board and play it again.
 
 ![nona stats in the light theme, with the dialog of a solved Medium game and Play again](docs/nona-history.png)
 

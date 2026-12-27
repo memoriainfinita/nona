@@ -137,7 +137,11 @@ App de sudoku. Punto de partida: "Zen Sudoku Master", generada con Google AI Stu
   (tres pasadas): lee notas, números, deshacer, los pasos de la pista con sus celdas, el diálogo de color y su
   error, la vuelta del foco, el aviso de guardado y el título al abrir partida (`h1` oculto con foco; enfocar
   el `main` hacía leer la pantalla entera). Subida a `main` el 2026-12-27.
-  Sin probar por el usuario
+  Probada por el usuario en la web publicada (2026-12-27): todo funciona
+- Historial completo (2026-12-27), pedido por el usuario: `#/history` (`src/app/screens/History.tsx`, cargada
+  aparte), lógica en `src/game/history.ts`; "See all (N)" en Stats con más de 10. Al terminar partidas
+  pide almacenamiento persistente (`keepStorage` en `store.tsx`). 206 tests, build en verde; JS inicial
+  96,66 kB (tope 97). Visto con 3000 partidas en móvil y escritorio. Subido a `main` el 2026-12-27. Sin probar por el usuario
 - Vitest en local a veces acaba con código 1 sin ningún test en rojo: "Failed to connect to the browser
   session" (Firefox). Pasa también con el código anterior a la auditoría; repetir. Es más frecuente con otra
   suite o navegador compitiendo: 0 de 18 sin nada más en marcha, 3 de 10 con otra suite a la vez. En la CI

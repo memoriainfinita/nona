@@ -77,6 +77,15 @@ interface Data {
   history: HistoryEntry[]
 }
 
+/** Asks for storage the browser won't clear by itself. Not there over plain HTTP. */
+async function keepStorage(): Promise<void> {
+  try {
+    if (!(await navigator.storage.persisted())) await navigator.storage.persist()
+  } catch {
+    // Without it the history still works, as before.
+  }
+}
+
 async function readAll(db: Db): Promise<Data> {
   const [settings, games, history] = await Promise.all([loadSettings(db), listGames(db), listHistory(db)])
   return { db, settings, games, history }
@@ -221,6 +230,10 @@ export function StoreProvider({ children, dbName }: { children: ReactNode; dbNam
         // The list changes first, so the menu never shows a solved game while IndexedDB writes.
         setData((d) => d && { ...d, games: d.games.filter((g) => g.id !== game.id), history: [...d.history, entry] })
         await written(finishGame(db, game.id, entry))
+        // The history is for good: ask the browser not to clear it when space runs low. With the
+        // first game and then every tenth: Chrome may accept later, and Firefox asks the player.
+        const solved = data.history.length + 1
+        if (solved === 1 || solved % 10 === 0) void keepStorage()
       },
       reload: async () => {
         setData(await readAll(db))

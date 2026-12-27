@@ -967,6 +967,11 @@ p {
 .list-row .time { width: 64px; text-align: right; }
 .history-row { width: 100%; padding: 0; background: none; border-width: 0 0 1px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .history-row:hover .grow { color: var(--accent); }
+.see-all { margin-top: 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters .level { height: 44px; padding: 0 14px; }
+/* The same width on and off: the wider border must not move the other filters. */
+.filters .level.on { padding: 0 13px; font-weight: 600; }
 
 .board.readonly .cell { cursor: default; }
 .dialog .board.readonly { max-width: 360px; align-self: center; }

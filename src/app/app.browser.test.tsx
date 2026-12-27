@@ -534,7 +534,11 @@ describe('games', () => {
   })
 
   test('solving with hints only reaches the victory screen and the stats', async () => {
+    let asked = 0
+    Object.defineProperty(navigator.storage, 'persisted', { configurable: true, value: async () => false })
+    Object.defineProperty(navigator.storage, 'persist', { configurable: true, value: async () => ++asked > 0 })
     await startGame()
+    expect(asked).toBe(0)
     for (let n = 0; n < 400 && !$('.victory'); n++) {
       if (!$('.hint-card')) button('Hint').click()
       await waitFor(() => $('.victory') || ($('.hint-card') && !$('.hint-card button.primary[disabled]')))
@@ -545,6 +549,10 @@ describe('games', () => {
     await waitFor(() => $('.victory'))
     expect($('.victory')!.textContent).toContain('Solved with hints')
     expect($('.victory')!.textContent).not.toContain('New best')
+    // The first solved puzzle asks the browser to keep the storage.
+    await waitFor(() => asked === 1)
+    Reflect.deleteProperty(navigator.storage, 'persisted')
+    Reflect.deleteProperty(navigator.storage, 'persist')
     button('Menu').click()
     await waitFor(() => $('.home'))
     expect($('.home')!.textContent).toContain('No games in progress')
@@ -712,6 +720,66 @@ describe('enter a puzzle', () => {
     await waitFor(() => $('.enter-message')?.textContent?.startsWith('Paste 81 cells'))
     await paste(PUZZLE.replace(/\./g, '0'))
     await waitFor(() => givenCells().length > 0 && !$('.enter-message'))
+  })
+})
+
+describe('full history', () => {
+  /** n solved puzzles, one per day back from today; every third is Hard and one is the player's own. */
+  async function solved(n: number) {
+    await mount()
+    const db = await openNona(dbName)
+    const now = Date.now()
+    for (let i = 0; i < n; i++) {
+      const own = i === 1 ? { seed: null, custom: { puzzle: '.'.repeat(81), solution: '1'.repeat(81) } } : { seed: 1 }
+      await db.put('history', { id: `h${i}`, level: i % 3 ? 'easy' : 'hard', daily: null, timeMs: 1000, hintsUsed: 0, completedAt: now - i * 86_400_000, ...own })
+    }
+    db.close()
+    await mount()
+    await goTo('/stats', '.stats')
+  }
+  const rows = () => $$('.history-row').length
+
+  test('ten or fewer: Stats has them all, without See all', async () => {
+    await solved(10)
+    expect(rows()).toBe(10)
+    expect($('.see-all')).toBeNull()
+  })
+
+  test('See all opens every solved puzzle, by month; Back returns to Stats', async () => {
+    await solved(130)
+    expect(rows()).toBe(10)
+    button('See all (130)').click()
+    await waitFor(() => $('.history-page'))
+    expect($('.history-page [role="status"]')!.textContent).toBe('130 solved')
+    expect($$('.history-page h2').length).toBeGreaterThan(1)
+    // In steps while scrolling, up to the last one.
+    expect(rows()).toBeLessThan(130)
+    while (rows() < 130) {
+      const before = rows()
+      window.scrollTo(0, document.documentElement.scrollHeight)
+      await waitFor(() => rows() > before)
+    }
+    await waitFor(() => !$$('button').some((b) => b.textContent === 'Show more'))
+    $$('.history-row').at(-1)!.click()
+    await waitFor(() => $('.dialog')?.textContent!.includes('no longer in the bank'))
+    button('Close').click()
+    await waitFor(() => !$('.dialog'))
+    button('Back').click()
+    await waitFor(() => $('.stats'))
+  })
+
+  test('filters by level and by custom, and says when there are none', async () => {
+    await solved(12)
+    button('See all (12)').click()
+    await waitFor(() => $('.history-page'))
+    button('Hard').click()
+    await waitFor(() => rows() === 4)
+    button('Custom').click()
+    await waitFor(() => rows() === 1 && $('.history-row')!.textContent!.includes('Easy · Custom'))
+    button('Master').click()
+    await waitFor(() => rows() === 0 && $('.history-page')!.textContent!.includes('No Master puzzles solved yet.'))
+    button('All').click()
+    await waitFor(() => rows() === 12)
   })
 })
 

@@ -22,11 +22,11 @@ export function Logo({ size = 32, light = false }: { size?: number; light?: bool
   )
 }
 
-export function PageHeader({ title, back }: { title: string; back: boolean }) {
+export function PageHeader({ title, back, to = '/play' }: { title: string; back: boolean; to?: Route }) {
   return (
     <div className="page-header">
       {back && (
-        <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate('/play')}>
+        <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(to)}>
           <ChevronLeft size={22} />
         </button>
       )}
@@ -36,8 +36,8 @@ export function PageHeader({ title, back }: { title: string; back: boolean }) {
 }
 
 export function Sidebar({ route, dark, onPlay }: { route: Route; dark: boolean; onPlay: () => void }) {
-  // Entering a puzzle and the daily calendar are part of Play.
-  const current = route === '/enter' || route === '/daily' ? '/play' : route
+  // Entering a puzzle and the daily calendar are part of Play; the full history, of Stats.
+  const current = route === '/enter' || route === '/daily' ? '/play' : route === '/history' ? '/stats' : route
   const item = (to: Route, label: string, icon: ReactNode) => (
     <a
       href={`#${to}`}

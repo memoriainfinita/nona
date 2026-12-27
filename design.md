@@ -102,7 +102,8 @@ last_updated: 2026-12-27
 ## Datos locales
 
 - IndexedDB: partidas en curso (con deshacer, colores y candidatos del motor), historial
-  completo y ajustes. La pantalla muestra los 10 últimos completados
+  completo y ajustes. No se borra nunca solo; la app pide al navegador que lo conserve
+  (`navigator.storage.persist`) al terminar la primera partida y cada diez
 - Mejores tiempos: se calculan del historial (mínimo sin pistas, por nivel); no se guardan aparte
 - Cada partida y cada entrada del historial llevan un id único (UUID) desde que se crean
 - Cada partida y cada entrada del historial guardan la semilla de su puzzle base
@@ -115,7 +116,7 @@ last_updated: 2026-12-27
 
 ## Web
 
-- Rutas con `#`: `#/play`, `#/enter`, `#/daily`, `#/stats`, `#/settings`. Sin enlaces para compartir puzzles
+- Rutas con `#`: `#/play`, `#/enter`, `#/daily`, `#/stats`, `#/history`, `#/settings`. Sin enlaces para compartir puzzles
 - PWA con `vite-plugin-pwa`: manifiesto "nona", `standalone`, iconos PNG 192 y 512, maskable 512 e
   icono de Apple 180, sacados de `public/icon.svg` con `scripts/icons.mjs`
 - Sin conexión: el service worker guarda todo el build (HTML, JS, CSS, WASM y banco). Tras la primera
@@ -224,7 +225,10 @@ last_updated: 2026-12-27
 - Partidas en curso: nivel, tiempo, celdas que faltan y Continue; vacío, "No games in progress."
 - Actividad de los últimos 7 días
 - Mejor tiempo por nivel
-- Historial de los 10 últimos completados
+- Historial: los 10 últimos completados y, si hay más, "See all (N)"
+- Historial completo (`#/history`): todos, del más reciente al más antiguo, por mes local. Filtro por nivel
+  (incluye los propios de ese nivel) y Custom. La lista crece de 50 en 50 al acercarse al final.
+  Cargada aparte; Back vuelve a Stats y la barra lateral sigue en Stats
 - Tocar una entrada del historial abre el tablero resuelto en solo lectura (pistas iniciales como
   en el juego, lo demás en el acento), con tiempo, pistas y fecha, y Play again: partida normal
   nueva con el mismo puzzle y la misma transformación, también si era un sudoku del día
