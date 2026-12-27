@@ -18,9 +18,10 @@ If some numbers on the board don't match the solution, the hint marks them and o
 ## Play
 
 - Six levels, Easy to Master, 500 puzzles each, all with a unique solution
-- A daily sudoku, the same for everyone, that changes at midnight UTC
+- A daily sudoku, the same for everyone, that changes at midnight UTC, and a calendar to play past days
+- Your own puzzles: type or paste one from a newspaper, a book or another app. It is checked for a single solution first
 - Two input modes:
-  - Number first: tap a number to fix it, then the cells. Tap it again for notes, a third time to let it go
+  - Number first: tap a number to fix it, then the cells. Tap it again to switch between numbers and notes. Erase or Esc lets it go
   - Cell first: tap the cell, then the number
 - Right-click writes in the other notes mode
 - Notes, Fill notes / Clear notes, notes that clean themselves when you place a number
@@ -49,7 +50,7 @@ nona is a web app you can install: Chrome or Edge offer it in the address bar or
 
 ## Look
 
-Dark and light themes, 7 accents, three number sizes, and layouts for phone, tablet and desktop.
+Dark and light themes, 7 accents or a color of your own, three number sizes, and layouts for phone, tablet and desktop.
 
 ## Browsers
 

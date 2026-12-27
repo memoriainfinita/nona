@@ -8,17 +8,17 @@ Open https://memoriainfinita.github.io/nona/. Everything stays in your browser: 
 
 ![New game: six levels from Easy to Master, a daily puzzle and Continue](img/new-game.png)
 
-Pick a level, from Easy to Master, and press **Start**. «Enter a puzzle» lets you type one of your own, and the daily puzzle is the same for everyone and changes at midnight UTC. Games in progress wait under **Continue**.
+Pick a level, from Easy to Master, and press **Start**. **Enter a puzzle** lets you type or paste one of your own. The daily puzzle is the same for everyone and changes at midnight UTC; the calendar next to it opens the past days. Games in progress wait under **Continue**.
 
 ## Play
 
-![A Hard game: the board with a cell's notes, the number pad with how many of each are left, and the timer](img/board.png)
+![A Hard game: the board, the number pad with how many of each are left, and the timer](img/board.png)
 
-- **Number first:** tap a number to fix it, then the cells. Tap it again for notes, a third time to let it go
+- **Number first:** tap a number to fix it, then the cells. Tap it again to switch between numbers and notes. Erase or `Esc` lets it go
 - **Cell first:** tap the cell, then the number. You can switch the input mode in Settings
 - Right-click writes in the other notes mode
-- The keyboard: arrows move, `1`–`9` place, `N` notes, `E` erase, `C` colour, `H` hint, Space pause, `Ctrl+Z` and `Ctrl+Y` undo and redo
-- Notes clean themselves when you place a number; **Fill notes** and **Clear notes** do it for the whole board
+- The keyboard: arrows move, `1`–`9` place, `N` notes, `E` erase, `C` color, `H` hint, Space pause, `Ctrl+Z` and `Ctrl+Y` undo and redo
+- Notes clean themselves when you place a number. **Fill notes** writes the candidates in every empty cell without notes; once they all have some, it turns into **Clear notes**, which removes them all
 
 ## Ask for a hint
 

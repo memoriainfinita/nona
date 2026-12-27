@@ -1,6 +1,6 @@
 ---
 created: 2026-09-29
-last_updated: 2026-10-16
+last_updated: 2026-12-27
 ---
 
 # nona — state
@@ -106,10 +106,6 @@ App de sudoku. Punto de partida: "Zen Sudoku Master", generada con Google AI Stu
   puente, `seed` null y `custom` en el historial. Tests: 165 (Node y Firefox), typecheck y build en verde.
   size-limit: JS inicial 93,55 kB (tope 97), WASM 168,25 kB (tope 183). Revisado con capturas de Playwright
   Firefox (móvil oscuro, escritorio claro). Probado por el usuario en la web publicada (2026-10-01): pegar y jugar funciona
-- Test "a grouped elimination" (readable hints), antes intermitente: el puzzle hard al azar a veces se
-  resolvía solo con pistas antes de salir una eliminación agrupada, y con la victoria en pantalla no hay
-  tarjeta de pista (visto en capturas del fallo, 2026-10-16; también falló en la CI del PR #1). Arreglado
-  en el test: si llega la victoria, empieza otro Hard y sigue buscando. 8 de 8 ejecuciones aisladas en verde
 - Fase 8, instalable y sin conexión (2026-10-02), en `design.md` y `plan.md`: `vite-plugin-pwa` 1.3.0,
   iconos de `scripts/icons.mjs`, `theme-color` según el tema. Service worker con 20 archivos (1,58 MB).
   Comprobado con Playwright sobre `pnpm preview`: Chrome sin errores de instalabilidad (perfil normal);
@@ -123,10 +119,29 @@ App de sudoku. Punto de partida: "Zen Sudoku Master", generada con Google AI Stu
   tarde se reconoce por la semilla. Acento: `src/game/accent.ts`, ajuste `customAccent` (opcional en la
   copia, `BACKUP_VERSION` sigue en 1). Tests: 181 (130 Node y 51 navegador), typecheck y build en verde.
   size-limit: JS inicial 95,37 kB (tope 97), WASM 169,03 kB (tope 183). Revisado con capturas de
-  Playwright Chromium (móvil oscuro, tablet oscuro, escritorio claro). Sin publicar ni probar por el usuario
-- Número fijado (2026-10-16), a petición del usuario: tocarlo otra vez alterna número y nota, sin tercer
-  estado; lo sueltan la goma y Esc. En `design.md`. Test de interacción actualizado. Sin probar por el
-  usuario
+  Playwright Chromium (móvil oscuro, tablet oscuro, escritorio claro). Publicada el 2026-10-16 (PR #1, CI de
+  `main` y despliegue en verde). Probada por el usuario en la web publicada (2026-10-17): todo funciona
+- Número fijado: tocarlo otra vez alterna número y nota; lo sueltan la goma y Esc (`design.md`). Probado
+  por el usuario (2026-10-17). Motivo del cambio en `state-history.md`
+- Investigación de apps parecidas (2026-10-17) en `research/`: Cracking the Cryptic y SudokuPad,
+  chess.com, y apps que enseñan técnicas. Son propuestas, ninguna decidida
+- Auditoría (2026-12-26): siete errores arreglados, cada uno con su test en `app.browser.test.tsx`, visto fallar
+  con el código anterior: partida perdida al ir a Stats o Settings y volver, partida resuelta que reaparecía,
+  pista pedida con el número erróneo aún puesto, goma atascada en celda primero, guardado tras cada jugada
+  que el reloj impedía, doble clic en Start con dos partidas y sudoku completo jugable en Enter. Tests: 200,
+  typecheck y build en verde. size-limit: JS inicial 96,44 kB (tope 97). Código sin uso
+  retirado, README y guía al día y sus capturas de escritorio regeneradas (`scripts/screenshots.mjs`). También: avisos si falla el guardado
+  o la carga de puzzles (`failures.browser.test.tsx`), Save desactivado con el hex incompleto, texto de
+  Merge, notas en el nombre de la celda y foco dentro de los diálogos. Replace, Merge, Clear history y el paso al
+  historial son todo o nada (`atomic` en `db.ts`): antes, un Replace fallido borraba las partidas. NVDA con Firefox
+  (tres pasadas): lee notas, números, deshacer, los pasos de la pista con sus celdas, el diálogo de color y su
+  error, la vuelta del foco, el aviso de guardado y el título al abrir partida (`h1` oculto con foco; enfocar
+  el `main` hacía leer la pantalla entera). Subida a `main` el 2026-12-27.
+  Sin probar por el usuario
+- Vitest en local a veces acaba con código 1 sin ningún test en rojo: "Failed to connect to the browser
+  session" (Firefox). Pasa también con el código anterior a la auditoría; repetir. Es más frecuente con otra
+  suite o navegador compitiendo: 0 de 18 sin nada más en marcha, 3 de 10 con otra suite a la vez. En la CI
+  no ha salido. No lo evitan `fileParallelism: false` (deja archivos sin ejecutar) ni servir en `127.0.0.1`
 - En este entorno en la nube no se puede descargar Firefox para Playwright (host bloqueado): los tests de
   navegador de la fase 9 se pasaron en Chromium con una config local; la CI los pasa en Firefox
 
